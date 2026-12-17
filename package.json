@@ -4,9 +4,9 @@
   "private": true,
   "description": "GPS-verified class attendance with a live roster, review queue and reports (Express + Supabase Postgres)",
   "type": "module",
-  "main": "src/server.js",
+  "main": "api/index.js",
   "engines": {
-    "node": ">=22"
+    "node": "22.x"
   },
   "scripts": {
     "start": "node src/server.js",

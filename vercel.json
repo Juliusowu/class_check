@@ -1,0 +1,19 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/api"
+    }
+  ],
+  "functions": {
+    "api/index.js": {
+      "includeFiles": [
+        "public/**",
+        "views/**",
+        "supabase/**",
+        "node_modules/connect-pg-simple/table.sql"
+      ]
+    }
+  }
+}

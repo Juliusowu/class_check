@@ -274,14 +274,23 @@ export function createApp({ config, db, sessionStore = null }) {
   return app;
 }
 
-/** Start the HTTP server (used by `npm start` and `npm run dev`). */
-async function main() {
+/**
+ * Build the app for a running process (local server or a serverless function).
+ * Migrations and the admin seed are idempotent, so this is safe on every cold
+ * start. The returned db handle is kept open for the lifetime of the process.
+ */
+export async function createRuntimeApp() {
   const config = createConfig();
   let db;
 
   if (config.databaseUrl) {
     db = createDb({ connectionString: config.databaseUrl, ssl: config.dbSsl });
   } else {
+    if (process.env.VERCEL) {
+      throw new Error(
+        "DATABASE_URL is required on Vercel. Add your Supabase Postgres connection string in Project Settings → Environment Variables."
+      );
+    }
     console.warn(
       "[db] DATABASE_URL is not set — falling back to a local PGlite database in .pglite-data/."
     );
@@ -305,7 +314,12 @@ async function main() {
     console.warn("[session] Using the in-memory session store (development only).");
   }
 
-  const app = createApp({ config, db, sessionStore });
+  return { app: createApp({ config, db, sessionStore }), config, db };
+}
+
+/** Start the HTTP server (used by `npm start` and `npm run dev`). */
+async function main() {
+  const { app, config, db } = await createRuntimeApp();
   const server = app.listen(config.port, config.host, () => {
     console.log(`\n${config.siteName} is running`);
     console.log(`  Home:   http://127.0.0.1:${config.port}/`);

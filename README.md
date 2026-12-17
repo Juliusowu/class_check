@@ -54,10 +54,35 @@ Set `ADMIN_USERNAME` / `ADMIN_PASSWORD` in `.env` first.
    table, so Supabase anon/authenticated keys cannot read or write data. The
    Express server connects as the table owner via `pg` and does all validation
    server-side. Keep the anon key out of this app.
-5. Deploy the app to its own HTTPS host (Render, Railway, Fly, etc.) and set
-   `PUBLIC_BASE_URL`, `SECRET_KEY`, `ADMIN_PASSWORD`, and
+5. Deploy the app to its own HTTPS host (Vercel, Render, Railway, Fly, etc.)
+   and set `PUBLIC_BASE_URL`, `SECRET_KEY`, `ADMIN_PASSWORD`, and
    `SESSION_COOKIE_SECURE=1`. Browser geolocation requires HTTPS (or
    `localhost`).
+
+### Deploying on Vercel
+
+The repo includes a serverless entrypoint (`api/index.js`) and `vercel.json`,
+so the Express app runs as a Vercel Node function.
+
+1. Import the GitHub repo into Vercel.
+2. Add these **Production** environment variables:
+
+   | Variable | Value |
+   |---|---|
+   | `DATABASE_URL` | Supabase **transaction pooler** URI (port 6543, `?sslmode=require`) |
+   | `SECRET_KEY` | Long random string |
+   | `ADMIN_USERNAME` / `ADMIN_PASSWORD` | Initial admin credentials |
+   | `SESSION_COOKIE_SECURE` | `1` |
+   | `PUBLIC_BASE_URL` | `https://your-project.vercel.app` (or custom domain) |
+   | `TRUST_PROXY` | `1` |
+
+3. Redeploy. Migrations and the admin seed run automatically on the first
+   request (they are idempotent).
+
+The local PGlite fallback is disabled on Vercel because serverless filesystems
+are ephemeral — `DATABASE_URL` is required. Sessions are stored in Postgres via
+`connect-pg-simple`, so logins work across function instances. In-memory login
+and check-in rate limits are per warm instance and therefore best-effort.
 
 ## How GPS check-in works
 
@@ -136,6 +161,8 @@ Admin (session required unless noted):
 ## Project structure
 
 ```
+api/index.js           Vercel serverless entrypoint
+vercel.json            Vercel rewrites + bundled templates/assets/migrations
 src/server.js          Express app factory, auth routes, boot entry
 src/attendance.js      Admin + public attendance routers
 src/geo.js             Haversine distance and check-in rules
