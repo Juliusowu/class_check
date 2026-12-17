@@ -54,12 +54,44 @@ Set `ADMIN_USERNAME` / `ADMIN_PASSWORD` in `.env` first.
    table, so Supabase anon/authenticated keys cannot read or write data. The
    Express server connects as the table owner via `pg` and does all validation
    server-side. Keep the anon key out of this app.
-5. Deploy the app to its own HTTPS host (Vercel, Render, Railway, Fly, etc.)
+5. Deploy the app to its own HTTPS host (Render, Vercel, Railway, Fly, etc.)
    and set `PUBLIC_BASE_URL`, `SECRET_KEY`, `ADMIN_PASSWORD`, and
    `SESSION_COOKIE_SECURE=1`. Browser geolocation requires HTTPS (or
    `localhost`).
 
-### Deploying on Vercel
+### Deploying on Render
+
+The repo includes `render.yaml`, so the Express app runs as a normal Render Web
+Service using `npm start`.
+
+1. In Render, click **New → Blueprint** and select the GitHub repo
+   (`Juliusowu/class_check`). Keep the detected `classcheck` service.
+2. When prompted, provide:
+   - `DATABASE_URL` — Supabase **transaction pooler** URI (port 6543,
+     `?sslmode=require`, password URL-encoded with `%40` for `@`)
+   - `ADMIN_PASSWORD` — password for the seeded `admin` account
+
+   `SECRET_KEY` is generated automatically. `NODE_ENV=production`, `DB_SSL=1`,
+   `SESSION_COOKIE_SECURE=1` and `TRUST_PROXY=1` are already set by the
+   Blueprint.
+3. Deploy. On boot the app applies `supabase/migrations/` and seeds the admin
+   user (both idempotent), then listens on Render's `PORT`.
+4. After the first deploy, optionally set `PUBLIC_BASE_URL` to the Render URL
+   (e.g. `https://classcheck.onrender.com`) so QR/check-in links always use the
+   public domain. If unset, links use the request host.
+5. Health check: Render checks `GET /healthz`, which returns `{"ok":true}`.
+
+Use a **dedicated Supabase project** for ClassCheck. Its tables (`admin_users`,
+`classes`, `students`, `sessions`, `attendance`, `attendance_attempts`) are
+unqualified, so sharing a database with another app that also has `admin_users`
+or `sessions` would mix data. Set the Supabase project's region close to the
+Render region (`frankfurt`) for low latency.
+
+Sessions are stored in Postgres via `connect-pg-simple`, so admin logins survive
+Render restarts and free-tier spin-downs. On the free plan the service sleeps
+after inactivity; the first request may take 30–60 seconds to wake it.
+
+## Deploying on Vercel
 
 The repo includes a serverless entrypoint (`api/index.js`) and `vercel.json`,
 so the Express app runs as a Vercel Node function.
@@ -161,6 +193,7 @@ Admin (session required unless noted):
 ## Project structure
 
 ```
+render.yaml            Render Blueprint (web service, health check, env vars)
 api/index.js           Vercel serverless entrypoint
 vercel.json            Vercel rewrites + bundled templates/assets/migrations
 src/server.js          Express app factory, auth routes, boot entry
