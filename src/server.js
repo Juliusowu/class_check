@@ -334,8 +334,21 @@ function getServerlessApp() {
  * serverless entrypoint. Local `npm start` uses main() below.
  */
 export default async function serverlessHandler(req, res) {
-  const { app } = await getServerlessApp();
-  return app(req, res);
+  try {
+    const { app } = await getServerlessApp();
+    return app(req, res);
+  } catch (error) {
+    console.error("[serverless]", error);
+    if (res.headersSent) return;
+    const missingDatabase = /DATABASE_URL is required/.test(String(error?.message));
+    res.statusCode = 500;
+    res.setHeader("Content-Type", "text/plain; charset=utf-8");
+    res.end(
+      missingDatabase
+        ? "ClassCheck is not configured: add DATABASE_URL in the Vercel project's environment variables, then redeploy."
+        : "ClassCheck could not start. Check the deployment logs for details."
+    );
+  }
 }
 
 /** Start the HTTP server (used by `npm start` and `npm run dev`). */
