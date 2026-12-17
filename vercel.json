@@ -14,6 +14,14 @@
         "supabase/**",
         "node_modules/connect-pg-simple/table.sql"
       ]
+    },
+    "src/server.js": {
+      "includeFiles": [
+        "public/**",
+        "views/**",
+        "supabase/**",
+        "node_modules/connect-pg-simple/table.sql"
+      ]
     }
   }
 }

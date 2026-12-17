@@ -317,6 +317,27 @@ export async function createRuntimeApp() {
   return { app: createApp({ config, db, sessionStore }), config, db };
 }
 
+let serverlessAppPromise = null;
+
+function getServerlessApp() {
+  if (!serverlessAppPromise) {
+    serverlessAppPromise = createRuntimeApp().catch((error) => {
+      serverlessAppPromise = null;
+      throw error;
+    });
+  }
+  return serverlessAppPromise;
+}
+
+/**
+ * Default export for platforms such as Vercel that import this module as the
+ * serverless entrypoint. Local `npm start` uses main() below.
+ */
+export default async function serverlessHandler(req, res) {
+  const { app } = await getServerlessApp();
+  return app(req, res);
+}
+
 /** Start the HTTP server (used by `npm start` and `npm run dev`). */
 async function main() {
   const { app, config, db } = await createRuntimeApp();
