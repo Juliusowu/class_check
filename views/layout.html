@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="csrf-token" content="{{ csrfToken }}">
+  <meta name="theme-color" content="#ffffff">
+  {% block meta %}
+  <meta name="description" content="{{ siteName }} — GPS-verified class attendance for schools, colleges and training programmes.">
+  {% endblock %}
+  <title>{{ title or "Attendance" }} · {{ siteName }}</title>
+  <link rel="stylesheet" href="/css/app.css">
+  <script src="/js/admin.js" defer></script>
+</head>
+<body class="{% block bodyClass %}{% endblock %}">
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  {% if admin %}
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="brand" href="/admin/attendance" aria-label="{{ siteName }} attendance">{{ siteName }}</a>
+
+      <nav class="site-nav" aria-label="Administration">
+        <a href="/admin/attendance" class="site-nav__link {% if currentPath and currentPath.startsWith('/admin/attendance') %}is-active{% endif %}">Classes</a>
+      </nav>
+
+      <div class="site-header__account">
+        <span class="account-name">{{ admin.username }}</span>
+        <form method="post" action="/admin/logout">
+          <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+          <button type="submit" class="btn btn--ghost btn--sm">Sign out</button>
+        </form>
+      </div>
+    </div>
+  </header>
+  {% elif showPublicHeader %}
+  <header class="site-header">
+    <div class="site-header__inner">
+      <a class="brand" href="/" aria-label="{{ siteName }} home">{{ siteName }}</a>
+
+      <nav class="site-nav site-nav--public" aria-label="Main">
+        <a href="/#features" class="site-nav__link">Features</a>
+        <a href="/#how-it-works" class="site-nav__link">How it works</a>
+      </nav>
+
+      <div class="site-header__account">
+        <a href="/admin/login" class="btn btn--primary btn--sm">Sign in</a>
+      </div>
+    </div>
+  </header>
+  {% endif %}
+
+  <main id="main" class="{% block mainClass %}container page{% endblock %}" tabindex="-1">
+    {% include "partials/flash.html" %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="site-footer">
+    <div class="site-footer__inner">
+      <span>© {{ year or 2026 }} {{ siteName }}</span>
+    </div>
+  </footer>
+</body>
+</html>

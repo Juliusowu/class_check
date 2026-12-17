@@ -1,0 +1,188 @@
+{% extends "layout.html" %}
+{% block title %}{{ session.title }} · {{ session.class_name }}{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="/admin/attendance">Classes</a>
+  <span aria-hidden="true">/</span>
+  <a href="/admin/attendance/classes/{{ session.class_id }}">{{ session.class_name }}</a>
+  <span aria-hidden="true">/</span>
+  <span>{{ session.title }}</span>
+</nav>
+
+<div class="page-head">
+  <div>
+    <div class="page-head__title-row">
+      <h1>{{ session.title }}</h1>
+      <span class="badge badge--{{ 'success' if state == 'open' else ('gold' if state == 'upcoming' else 'muted') }}">
+        {{ 'Check-in open' if state == 'open' else ('Upcoming' if state == 'upcoming' else 'Closed') }}
+      </span>
+    </div>
+    <p class="page-head__sub">
+      {{ session.session_date|date }} · {{ session.opens_at|time }}–{{ session.closes_at|time }} (GMT) · {{ session.venue_name }}
+    </p>
+  </div>
+  <div class="page-head__actions">
+    <a href="/admin/attendance/sessions/{{ session.id }}/export.csv" class="btn btn--secondary">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg>
+      Export CSV
+    </a>
+  </div>
+</div>
+
+<section class="card checkin-panel" aria-labelledby="share-heading">
+  <div class="checkin-panel__info">
+    <h2 id="share-heading">Student check-in link</h2>
+    <p class="card__sub">Students enter their details and check in from a phone within {{ session.radius_m }} m of {{ session.venue_name }}.</p>
+
+    <div class="link-copy">
+      <label for="checkin-url" class="sr-only">Check-in link</label>
+      <input id="checkin-url" type="text" readonly value="{{ checkinUrl }}" class="link-copy__input">
+      <button type="button" class="btn btn--primary" data-copy="{{ checkinUrl }}">
+        <span data-copy-label>Copy link</span>
+      </button>
+    </div>
+    <a class="text-link" href="{{ checkinPath }}" target="_blank" rel="noopener">Open check-in page ↗</a>
+  </div>
+
+  {% if qrDataUrl %}
+  <div class="checkin-panel__qr">
+    <img src="{{ qrDataUrl }}" alt="QR code for the student check-in link" width="148" height="148">
+  </div>
+  {% endif %}
+</section>
+
+<section class="card" aria-labelledby="roster-heading">
+    <div class="card__head">
+      <h2 id="roster-heading">Roster <span class="count-pill">{{ roster.length }}</span></h2>
+    </div>
+
+    {% if roster.length %}
+    <div class="table-wrap">
+      <table class="table table--roster">
+        <thead>
+          <tr>
+            <th scope="col">Student</th>
+            <th scope="col">Status</th>
+            <th scope="col">Check-in</th>
+            <th scope="col">Manual entry</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in roster %}
+          <tr>
+            <td>
+              <span class="person__text">
+                <strong>{{ row.full_name }}</strong>
+                <small><code>{{ row.student_code }}</code>{% if row.phone %} · {{ row.phone }}{% endif %}</small>
+                {% if row.email %}<small>{{ row.email }}</small>{% endif %}
+              </span>
+            </td>
+            <td>
+              {% if row.status %}
+              <span class="badge badge--{{ 'success' if row.status in ['Present'] else ('gold' if row.status == 'Late' else ('danger' if row.status == 'Absent' else 'muted')) }}">{{ row.status }}</span>
+              {% else %}
+              <span class="badge badge--outline">Not checked in</span>
+              {% endif %}
+            </td>
+            <td class="cell-details">
+              {% if row.status %}
+                <strong>{{ row.method }}</strong>
+                {% if row.method == 'GPS' %}
+                  <small>{{ row.checked_in_at|time }} · {{ row.distance_m|distance }} away</small>
+                  <small>±{{ row.accuracy_m|round }} m accuracy</small>
+                {% elif row.note %}
+                  <small>{{ row.note }}</small>
+                {% endif %}
+              {% else %}
+                <span class="muted">—</span>
+              {% endif %}
+            </td>
+            <td>
+              <form method="post" action="/admin/attendance/sessions/{{ session.id }}/mark" class="inline-form">
+                <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+                <input type="hidden" name="student_id" value="{{ row.id }}">
+                <label class="sr-only" for="status-{{ row.id }}">Status for {{ row.full_name }}</label>
+                <select id="status-{{ row.id }}" name="status" required>
+                  {% for status in ['Present', 'Late', 'Absent', 'Excused'] %}
+                  <option value="{{ status }}" {% if row.status == status %}selected{% endif %}>{{ status }}</option>
+                  {% endfor %}
+                </select>
+                <label class="sr-only" for="note-{{ row.id }}">Reason for {{ row.full_name }}</label>
+                <input id="note-{{ row.id }}" name="note" type="text" maxlength="300" placeholder="Reason (required)" required>
+                <button type="submit" class="btn btn--secondary btn--sm">Save</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <div class="empty-state empty-state--compact">
+      <h3>No check-ins yet</h3>
+      <p>Share the check-in link above. Students appear here with their details after they sign in.</p>
+    </div>
+    {% endif %}
+</section>
+
+<div class="split-layout session-grid">
+    <section class="card" aria-labelledby="attempts-heading">
+      <div class="card__head">
+        <h2 id="attempts-heading">Needs review <span class="count-pill">{{ attempts.length }}</span></h2>
+      </div>
+      {% if attempts.length %}
+      <ul class="attempt-list">
+        {% for attempt in attempts %}
+        <li class="attempt">
+          <div class="attempt__top">
+            <strong>{{ attempt.full_name or 'Unknown student' }}</strong>
+            <span class="badge badge--danger">{{ attempt.result }}</span>
+          </div>
+          <p class="attempt__meta">
+            {% if attempt.student_code %}<code>{{ attempt.student_code }}</code> · {% endif %}
+            {{ attempt.attempted_at|datetime }}
+            {% if attempt.distance_m is not none %}· {{ attempt.distance_m|distance }} away{% endif %}
+            {% if attempt.accuracy_m is not none %}· ±{{ attempt.accuracy_m|round }} m{% endif %}
+          </p>
+          <div class="attempt__actions">
+            <form method="post" action="/admin/attendance/sessions/{{ session.id }}/attempts/{{ attempt.id }}/approve" class="inline-form">
+              <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+              <button type="submit" class="btn btn--primary btn--sm">Approve</button>
+            </form>
+            <form method="post" action="/admin/attendance/sessions/{{ session.id }}/attempts/{{ attempt.id }}/reject" class="inline-form">
+              <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+              <button type="submit" class="btn btn--ghost btn--sm">Reject</button>
+            </form>
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+      {% else %}
+      <p class="muted-note">Nothing to review.</p>
+      {% endif %}
+    </section>
+
+    <section class="card card--subtle" aria-labelledby="rules-heading">
+      <h2 id="rules-heading" class="card__title-sm">Check-in rules</h2>
+      <ul class="rule-list">
+        <li>Open {{ session.opens_at|datetime }}</li>
+        <li>Close {{ session.closes_at|datetime }}</li>
+        <li>Radius {{ session.radius_m }} m from {{ session.venue_name }}</li>
+        <li>Late after {{ graceMinutes }} minutes</li>
+        <li>GPS accuracy within {{ maxAccuracyM }} m</li>
+      </ul>
+    </section>
+</div>
+
+<section class="danger-zone" aria-labelledby="danger-heading">
+  <div>
+    <h2 id="danger-heading">Delete session</h2>
+    <p>Removes this session’s attendance records and invalidates its check-in link.</p>
+  </div>
+  <form method="post" action="/admin/attendance/sessions/{{ session.id }}/delete" data-confirm="Delete this session and its attendance records? This cannot be undone.">
+    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+    <button type="submit" class="btn btn--danger">Delete session</button>
+  </form>
+</section>
+{% endblock %}

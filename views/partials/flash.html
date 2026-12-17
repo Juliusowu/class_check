@@ -1,0 +1,10 @@
+{% if flash and flash.length %}
+<div class="toast-stack" role="status" aria-live="polite">
+  {% for item in flash %}
+  <div class="toast toast--{{ item.type }}" data-toast>
+    <span class="toast__message">{{ item.message }}</span>
+    <button type="button" class="toast__close" data-dismiss-toast aria-label="Dismiss notification">&times;</button>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}

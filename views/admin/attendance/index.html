@@ -1,0 +1,113 @@
+{% extends "layout.html" %}
+{% block title %}Classes · Attendance{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Classes</h1>
+    <p class="page-head__sub">Create a class and share a check-in link for each session.</p>
+  </div>
+  <a href="#new-class" class="btn btn--primary" data-toggle-disclosure="new-class">
+    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    New class
+  </a>
+</div>
+
+<section class="stat-grid" aria-label="Overview">
+  <div class="stat-card">
+    <span class="stat-card__label">Active classes</span>
+    <strong class="stat-card__value">{{ stats.active_classes }}</strong>
+  </div>
+  <div class="stat-card">
+    <span class="stat-card__label">Students</span>
+    <strong class="stat-card__value">{{ stats.students }}</strong>
+  </div>
+  <div class="stat-card">
+    <span class="stat-card__label">Sessions today</span>
+    <strong class="stat-card__value">{{ stats.today_sessions }}</strong>
+  </div>
+  <div class="stat-card">
+    <span class="stat-card__label">Check-ins today</span>
+    <strong class="stat-card__value">{{ stats.today_checkins }}</strong>
+  </div>
+</section>
+
+<details id="new-class" class="card disclosure" {% if not classes.length %}open{% endif %}>
+  <summary class="disclosure__summary">
+    <strong>Create a class</strong>
+    <svg class="disclosure__chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+  </summary>
+
+  <form method="post" action="/admin/attendance/classes" class="form-grid disclosure__body">
+    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+    <div class="field field--wide">
+      <label for="class-name">Class name</label>
+      <input id="class-name" name="name" type="text" required maxlength="120" placeholder="e.g. Tailoring Cohort A">
+    </div>
+    <div class="field">
+      <label for="venue-name">Venue name</label>
+      <input id="venue-name" name="venue_name" type="text" required maxlength="160" placeholder="e.g. Main Lecture Hall">
+    </div>
+    <div class="field">
+      <label for="radius">Allowed radius (metres)</label>
+      <input id="radius" name="radius_m" type="number" min="20" max="5000" step="10" value="150" required>
+      <p class="field__hint">Students must be within this distance of the venue.</p>
+    </div>
+    <div class="field">
+      <label for="latitude">Venue latitude</label>
+      <input id="latitude" name="latitude" type="number" step="any" min="-90" max="90" required placeholder="5.6037" data-lat-input>
+    </div>
+    <div class="field field--with-action">
+      <label for="longitude">Venue longitude</label>
+      <div class="input-action">
+        <input id="longitude" name="longitude" type="number" step="any" min="-180" max="180" required placeholder="-0.1870" data-lng-input>
+        <button type="button" class="btn btn--secondary btn--sm" data-geolocate>Use my location</button>
+      </div>
+      <p class="field__hint">Stand at the venue and tap “Use my location”, or enter coordinates from a map.</p>
+    </div>
+    <div class="field">
+      <label for="starts-on">Starts on <span class="field__optional">(optional)</span></label>
+      <input id="starts-on" name="starts_on" type="date">
+    </div>
+    <div class="field">
+      <label for="ends-on">Ends on <span class="field__optional">(optional)</span></label>
+      <input id="ends-on" name="ends_on" type="date">
+    </div>
+    <div class="field field--wide">
+      <label class="checkbox">
+        <input type="checkbox" name="active" checked>
+        <span>Class is active</span>
+      </label>
+    </div>
+    <div class="form-actions field--wide">
+      <button type="submit" class="btn btn--primary">Create class</button>
+    </div>
+  </form>
+</details>
+
+{% if classes.length %}
+<section class="class-grid" aria-label="Classes">
+  {% for klass in classes %}
+  <a class="class-card {% if not klass.active %}is-inactive{% endif %}" href="/admin/attendance/classes/{{ klass.id }}">
+    <div class="class-card__top">
+      <span class="badge badge--{{ 'success' if klass.active else 'muted' }}">{{ 'Active' if klass.active else 'Archived' }}</span>
+      {% if klass.today_count %}
+      <span class="badge badge--gold">{{ klass.today_count }} session{{ '' if klass.today_count == 1 else 's' }} today</span>
+      {% endif %}
+    </div>
+    <h2 class="class-card__title">{{ klass.name }}</h2>
+    <p class="class-card__venue">{{ klass.venue_name }} · {{ klass.radius_m }} m radius</p>
+    <div class="class-card__meta">
+      <span><strong>{{ klass.student_count }}</strong> student{{ '' if klass.student_count == 1 else 's' }}</span>
+      <span><strong>{{ klass.session_count }}</strong> session{{ '' if klass.session_count == 1 else 's' }}</span>
+    </div>
+  </a>
+  {% endfor %}
+</section>
+{% else %}
+<div class="empty-state">
+  <h2>No classes yet</h2>
+  <p>Create your first class above, then share a session’s check-in link with your students.</p>
+</div>
+{% endif %}
+{% endblock %}

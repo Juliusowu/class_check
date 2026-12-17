@@ -1,0 +1,71 @@
+{% extends "layout.html" %}
+{% block title %}Report — {{ klass.name }}{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="/admin/attendance">Classes</a>
+  <span aria-hidden="true">/</span>
+  <a href="/admin/attendance/classes/{{ klass.id }}">{{ klass.name }}</a>
+  <span aria-hidden="true">/</span>
+  <span>Report</span>
+</nav>
+
+<div class="page-head">
+  <div>
+    <h1>{{ klass.name }}</h1>
+    <p class="page-head__sub">Attendance percentage counts Present and Late check-ins across all sessions.</p>
+  </div>
+  <div class="page-head__actions">
+    <a href="/admin/attendance/classes/{{ klass.id }}/report.csv" class="btn btn--primary">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 19h16"/></svg>
+      Download CSV
+    </a>
+    <a href="/admin/attendance/classes/{{ klass.id }}" class="btn btn--secondary">Back to class</a>
+  </div>
+</div>
+
+<section class="card">
+  {% if report.length %}
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col">Student</th>
+          <th scope="col">Student ID</th>
+          <th scope="col">Attended</th>
+          <th scope="col">Sessions</th>
+          <th scope="col">Attendance</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in report %}
+        <tr>
+          <td>
+            <span class="person__text">
+              <strong>{{ row.full_name }}</strong>
+              {% if row.phone %}<small>{{ row.phone }}</small>{% endif %}
+              {% if row.email %}<small>{{ row.email }}</small>{% endif %}
+            </span>
+          </td>
+          <td><code>{{ row.student_code }}</code></td>
+          <td>{{ row.attended }}</td>
+          <td>{{ row.total_sessions }}</td>
+          <td class="cell-progress">
+            <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{ row.percentage|round }}" aria-label="{{ row.full_name }} attendance">
+              <span class="progress__bar" data-progress="{{ row.percentage|round }}"></span>
+            </div>
+            <strong class="progress__label">{{ row.percentage|percent }}</strong>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+  <div class="empty-state">
+    <h2>No students to report on</h2>
+    <p>Students appear after they sign in to a session. Percentages update as sessions run.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

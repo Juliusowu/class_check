@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="csrf-token" content="{{ csrfToken }}">
+  <meta name="theme-color" content="#ffffff">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{{ title }}</title>
+  <link rel="stylesheet" href="/css/app.css">
+  <script src="/js/checkin.js" defer></script>
+</head>
+<body class="checkin-body">
+  <main class="checkin-shell">
+    <header class="checkin-brand">{{ siteName }}</header>
+
+    <section
+      class="checkin-card"
+      data-checkin
+      data-state="{{ state }}"
+      data-submit-btn="#checkin-submit"
+      data-result="#checkin-result"
+      data-max-accuracy="{{ maxAccuracy }}"
+      data-radius="{{ radius }}"
+    >
+      <div class="checkin-card__head">
+        <h1>{{ session.class_name }}</h1>
+        <p class="checkin-card__session">{{ session.title }}</p>
+        <p class="checkin-card__meta">{{ session.session_date|date }} · {{ session.opens_at|time }}–{{ session.closes_at|time }}</p>
+        <p class="checkin-card__meta">{{ session.venue_name }} · within {{ radius }} m</p>
+      </div>
+
+      {% if state == 'open' %}
+        <div class="checkin-card__body">
+          <div class="field">
+            <label for="full_name">Full name</label>
+            <input id="full_name" name="full_name" type="text" autocomplete="name" required maxlength="120" placeholder="e.g. Ama Mensah">
+          </div>
+          <div class="field">
+            <label for="student_code">Student ID</label>
+            <input id="student_code" name="student_code" type="text" autocomplete="off" autocapitalize="characters" required maxlength="40" placeholder="e.g. AMA-1001">
+          </div>
+          <div class="field">
+            <label for="phone">Phone <span class="field__optional">(optional)</span></label>
+            <input id="phone" name="phone" type="tel" autocomplete="tel" maxlength="40" placeholder="+233 …">
+          </div>
+          <div class="field">
+            <label for="email">Email <span class="field__optional">(optional)</span></label>
+            <input id="email" name="email" type="email" autocomplete="email" maxlength="160" placeholder="name@example.com">
+          </div>
+
+          <button type="button" id="checkin-submit" class="checkin-btn">
+            <span class="checkin-btn__label" data-label>Check in with GPS</span>
+          </button>
+
+          <div id="checkin-result" class="checkin-result" role="status" aria-live="polite" hidden></div>
+        </div>
+      {% elif state == 'upcoming' %}
+      <div class="checkin-notice">
+        <h2>Check-in hasn’t opened yet</h2>
+        <p>This session opens on {{ session.opens_at|datetime }}.</p>
+      </div>
+      {% else %}
+      <div class="checkin-notice">
+        <h2>Check-in is closed</h2>
+        <p>This session closed on {{ session.closes_at|datetime }}. Speak to your teacher if you attended.</p>
+      </div>
+      {% endif %}
+    </section>
+
+    <p class="checkin-privacy">
+      Your details are shared only with your teacher for attendance. Your location is used once to confirm you are at the venue.
+    </p>
+  </main>
+</body>
+</html>

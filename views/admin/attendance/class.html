@@ -1,0 +1,144 @@
+{% extends "layout.html" %}
+{% block title %}{{ klass.name }} · Attendance{% endblock %}
+
+{% block content %}
+<nav class="breadcrumb" aria-label="Breadcrumb">
+  <a href="/admin/attendance">Classes</a>
+  <span aria-hidden="true">/</span>
+  <span>{{ klass.name }}</span>
+</nav>
+
+<div class="page-head">
+  <div>
+    <div class="page-head__title-row">
+      <h1>{{ klass.name }}</h1>
+      <span class="badge badge--{{ 'success' if klass.active else 'muted' }}">{{ 'Active' if klass.active else 'Archived' }}</span>
+    </div>
+    <p class="page-head__sub">
+      {{ klass.venue_name }} · {{ klass.radius_m }} m radius
+      {% if klass.starts_on %}· from {{ klass.starts_on|date }}{% endif %}
+      {% if klass.ends_on %}to {{ klass.ends_on|date }}{% endif %}
+    </p>
+  </div>
+  <div class="page-head__actions">
+    <a href="/admin/attendance/classes/{{ klass.id }}/report" class="btn btn--secondary">Attendance report</a>
+    <a href="/admin/attendance/classes/{{ klass.id }}/edit" class="btn btn--secondary">Edit class</a>
+  </div>
+</div>
+
+<div class="split-layout">
+  <section class="card" aria-labelledby="students-heading">
+    <div class="card__head">
+      <h2 id="students-heading">Students <span class="count-pill">{{ students.length }}</span></h2>
+    </div>
+
+    {% if students.length %}
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col">Student</th>
+            <th scope="col">Student ID</th>
+            <th scope="col">Check-ins</th>
+            <th scope="col"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for student in students %}
+          <tr>
+            <td>
+              <span class="person__text">
+                <strong>{{ student.full_name }}</strong>
+                {% if student.phone %}<small>{{ student.phone }}</small>{% endif %}
+                {% if student.email %}<small>{{ student.email }}</small>{% endif %}
+              </span>
+            </td>
+            <td><code>{{ student.student_code }}</code></td>
+            <td>{{ student.checkin_count }}</td>
+            <td class="cell-actions">
+              <form method="post" action="/admin/attendance/classes/{{ klass.id }}/students/{{ student.id }}/delete" data-confirm="Remove {{ student.full_name }} from this class? Their attendance records will also be deleted.">
+                <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+                <button type="submit" class="btn btn--ghost btn--sm btn--danger-text">Remove</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="muted-note">No students yet. Students appear here after they sign in with a check-in link.</p>
+    {% endif %}
+  </section>
+
+  <section class="card" aria-labelledby="sessions-heading">
+    <div class="card__head">
+      <h2 id="sessions-heading">Sessions <span class="count-pill">{{ sessions.length }}</span></h2>
+    </div>
+
+    <details class="disclosure disclosure--inset">
+      <summary class="disclosure__summary">
+        <strong>New session</strong>
+        <svg class="disclosure__chevron" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+      </summary>
+      <form method="post" action="/admin/attendance/classes/{{ klass.id }}/sessions" class="form-grid disclosure__body">
+        <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+        <div class="field field--wide">
+          <label for="session-title">Session title</label>
+          <input id="session-title" name="title" type="text" required maxlength="120" value="Class session">
+        </div>
+        <div class="field field--wide">
+          <label for="session-date">Date</label>
+          <input id="session-date" name="session_date" type="date" required value="{{ sessionDefaults.date }}">
+        </div>
+        <div class="field">
+          <label for="session-opens">Check-in opens</label>
+          <input id="session-opens" name="opens_at" type="datetime-local" required value="{{ sessionDefaults.opens }}">
+        </div>
+        <div class="field">
+          <label for="session-closes">Check-in closes</label>
+          <input id="session-closes" name="closes_at" type="datetime-local" required value="{{ sessionDefaults.closes }}">
+        </div>
+        <p class="field__hint field--wide">Times are in Ghana time (GMT).</p>
+        <div class="form-actions field--wide">
+          <button type="submit" class="btn btn--primary">Create session</button>
+        </div>
+      </form>
+    </details>
+
+    {% if sessions.length %}
+    <ul class="session-list">
+      {% for item in sessions %}
+      {% set st = item|sessionState %}
+      <li>
+        <a class="session-row" href="/admin/attendance/sessions/{{ item.id }}">
+          <span class="session-row__date" aria-hidden="true">
+            <strong>{{ item.session_date|date }}</strong>
+            <small>{{ item.opens_at|time }}–{{ item.closes_at|time }}</small>
+          </span>
+          <span class="session-row__body">
+            <strong>{{ item.title }}</strong>
+            <small>{{ item.present_count }}/{{ item.student_count }} checked in</small>
+          </span>
+          <span class="badge badge--{{ 'success' if st == 'open' else ('gold' if st == 'upcoming' else 'muted') }}">{{ st|capitalize }}</span>
+        </a>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="muted-note">No sessions yet.</p>
+    {% endif %}
+  </section>
+</div>
+
+<section class="danger-zone" aria-labelledby="danger-heading">
+  <div>
+    <h2 id="danger-heading">Delete class</h2>
+    <p>Permanently removes the class, its students, sessions and all attendance history.</p>
+  </div>
+  <form method="post" action="/admin/attendance/classes/{{ klass.id }}/delete" data-confirm="Delete “{{ klass.name }}” and all its attendance records? This cannot be undone.">
+    <input type="hidden" name="_csrf" value="{{ csrfToken }}">
+    <button type="submit" class="btn btn--danger">Delete class</button>
+  </form>
+</section>
+{% endblock %}

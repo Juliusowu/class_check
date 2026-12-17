@@ -1,0 +1,9 @@
+{% extends "layout.html" %}
+{% block title %}Session expired{% endblock %}
+{% block content %}
+<div class="empty-state">
+  <h1>Session expired</h1>
+  <p>Your form token was missing or out of date. Go back, refresh the page and try again.</p>
+  <a href="/admin/attendance" class="btn btn--primary">Back to classes</a>
+</div>
+{% endblock %}
